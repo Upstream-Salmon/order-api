@@ -33,16 +33,6 @@ public class Product {
         this.stock = stock;
     }
 
-    public void decreaseStock(int num) {
-        if (num <= 0) {
-            throw new IllegalArgumentException("注文数に0以下の値は指定できません。");
-        }
-        if (stock < num) {
-            throw new IllegalStateException("在庫不足です。");
-        }
-        this.stock -= num;
-    }
-
     public Long getId() {
         return this.id;
     }

@@ -50,26 +50,27 @@ public class OrderServiceTest {
     void 在庫が足りれば注文が作られ在庫が減る() {
         Product product = new Product("mouse", 5000L, 10L);
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.decreaseStock(1L, 2)).thenReturn(1);
         when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         OrderResponse response = orderService.create(new OrderRequest(1L, 2));
 
-        assertThat(product.getStock()).isEqualTo(8L);
         assertThat(response.totalAmount()).isEqualTo(10000L);
         assertThat(response.createdAt()).isEqualTo(LocalDateTime.of(2026, 12, 3, 10, 13));
         verify(orderRepository).save(any(Order.class));
+        verify(productRepository).decreaseStock(1L, 2);
     }
 
     @Test
     void 在庫がなければ409() {
         Product product = new Product("mouse", 5000L, 10L);
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.decreaseStock(1L, 11)).thenReturn(0);
 
         assertThatThrownBy(() -> orderService.create(new OrderRequest(1L, 11)))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
 
-        assertThat(product.getStock()).isEqualTo(10L);
         verify(orderRepository, never()).save(any(Order.class));
     }
 
@@ -77,11 +78,11 @@ public class OrderServiceTest {
     void 在庫ピッタリ() {
         Product product = new Product("mouse", 5000L, 10L);
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.decreaseStock(1L, 10)).thenReturn(1);
         when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         OrderResponse response = orderService.create(new OrderRequest(1L, 10));
 
-        assertThat(product.getStock()).isEqualTo(0L);
         assertThat(response.totalAmount()).isEqualTo(50000L);
         verify(orderRepository).save(any(Order.class));
     }

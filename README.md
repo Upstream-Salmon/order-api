@@ -7,17 +7,20 @@
 
 - Java 25 / Spring Boot 4.2
 - Spring Web MVC / Spring Data JPA / Bean Validation
-- H2(インメモリ DB)
-- JUnit 5 / Mockito / MockMvc
+- PostgreSQL 18
+- Docker / Docker Compose
+- JUnit 5 / Mockito / MockMvc / Testcontainers
 
 ## 動かし方
 
 ```bash
-./mvnw spring-boot:run   # 起動(http://localhost:8080)
-./mvnw test              # テスト
+cp .env.example .env        # DB 名・ユーザー・パスワードを設定する(.env は Git に入れない)
+docker compose up --build   # PostgreSQL とアプリを起動(http://localhost:8080)
+docker compose down         # 停止
+./mvnw test                 # テスト(Docker Desktop の起動が必要)
 ```
 
-起動時に `schema.sql` でテーブルを作り、`data.sql` で商品を8件登録します(在庫はすべて10)。
+起動時に `schema.sql` でテーブルを作り直し、`data.sql` で商品を8件登録します(在庫はすべて10)。アプリを起動するたびに初期状態に戻ります。
 
 ```bash
 # 注文を作成する
@@ -108,6 +111,14 @@ RFC 9457 という標準の形式に合わせることで、エラーの形を�
 
 - 単体テスト(JUnit 5 + Mockito):OrderService を対象に、正常・在庫不足・在庫ちょうど(境界値)・商品なし・注文の取得・注文なしの6ケース。外部とのつなぎ目である Repository はモックにし、Entity は本物を使いました。結果(在庫・合計金額・作成日時)と、保存した/しなかったことを確認しています
 - 結合テスト(MockMvc):アプリを起動し、URL の対応・JSON の変換・`@Valid`・ステータスコード・Location ヘッダなど、HTTP を通さないと確かめられないことを確認しました(201 と 400 の2ケース)
+
+## 試したこと/分かったこと
+
+### PostgreSQL と Docker Compose への移行
+
+- DB を H2 から PostgreSQL に移した。H2 はロックのかかり方や実行計画が本番の DB と違うため、同時更新や実行計画を本番と同じ DB で確かめられるようにした
+- Docker Compose で、アプリと DB を別々のコンテナとして起動する。アプリは DB にサービス名(`db`)で接続し、パスワードは `.env`(Git に入れない)から環境変数で渡す。アプリの Dockerfile はマルチステージにし、実行用のイメージには JRE と jar だけを入れた
+- テストは Testcontainers で、実行のたびに新しい PostgreSQL を立てる。手元で何が起動しているかに左右されず、CI でも同じ結果になるようにするため
 
 ## やらなかったこと
 

@@ -7,5 +7,5 @@ import com.example.order_api.entity.Order;
 
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Long> {
-
+    long countByProductId(Long productId);
 }

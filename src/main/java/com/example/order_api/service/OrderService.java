@@ -35,10 +35,9 @@ public class OrderService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "商品が見つかりませんでした。"));
 
         // 在庫がなければ409
-        try {
-            product.decreaseStock(request.quantity());
-        } catch (IllegalStateException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "指定された商品の在庫がありません。", e);
+        int updateCount = productRepository.decreaseStock(request.productId(), request.quantity());
+        if (updateCount == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "指定された商品の在庫がありません。");
         }
 
         Order order = new Order(request.productId(), FIXED_USER_ID, request.quantity(), product.getPrice(),

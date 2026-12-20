@@ -72,6 +72,7 @@ curl -i localhost:8080/orders/1
 
 - `products`:id, name, price, stock(`stock >= 0` の CHECK 制約)
 - `orders`:id, product_id(products への外部キー), user_id, quantity(`quantity > 0` の CHECK 制約), unit_price, created_at
+- インデックス:`orders (user_id, created_at)`。ユーザーごとの注文履歴を新しい順に引く検索のため
 
 `orders.unit_price` には注文時点の単価を保存しています。あとで商品の価格が変わっても、注文の金額が変わらないようにするためです。
 
@@ -132,6 +133,12 @@ RFC 9457 という標準の形式に合わせることで、エラーの形を�
 - 在庫10の商品に数量1の注文を20件同時に投げるテストを書いた。対策前は20件すべてが成功し、在庫は6〜8残っていた(減算の大半がロストアップデートで消え、在庫10の商品を20個売った)
 - 条件付き UPDATE に変えたあとは、成功10件・409が10件・在庫0になり、3回続けて同じ結果になった
 - ある程度注文が集中する商品を想定し、エラーが在庫不足のときだけで、ロックを持つ時間も短い条件付き UPDATE を選んだ
+
+### 実行計画とインデックス
+
+- 「特定ユーザーの注文を新しい順に20件」(`WHERE user_id = ? ORDER BY created_at DESC LIMIT 20`)を、100万行(10万ユーザー × 10件)で `EXPLAIN (ANALYZE, BUFFERS)` した。インデックスなしでは表を全件読んで並べ替え、9346ページ(約73MB)・約30ms かかった
+- `(user_id, created_at)` の複合インデックスを張ると、14ページ・約0.7ms になった。プランナは Bitmap Index Scan を選んで Sort が残った。Bitmap を止めると Index Scan Backward で Sort がなくなり、約0.2ms になった。昇順のインデックスでも、後ろから読めば DESC に使える
+- 同じインデックスがあっても、200行(2ページ)の表では Seq Scan が選ばれた。プランナは統計情報からコストを見積もって安い計画を選ぶので、インデックスは必ず使われるわけではない
 
 ## やらなかったこと
 

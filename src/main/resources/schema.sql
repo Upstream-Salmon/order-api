@@ -19,3 +19,6 @@ CREATE TABLE orders (
     FOREIGN KEY (product_id) REFERENCES Products(id),
     CHECK (quantity > 0)
 );
+
+-- ユーザーごとの注文履歴を新しい順に引く検索用(user_id で絞り、created_at で並べる)
+CREATE INDEX idx_orders_user_id_created_at ON orders (user_id, created_at);

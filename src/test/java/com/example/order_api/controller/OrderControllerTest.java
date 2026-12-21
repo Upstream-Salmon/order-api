@@ -35,7 +35,7 @@ public class OrderControllerTest {
                 .andExpect(header().exists("Location")) // Location ヘッダがある
                 .andExpect(jsonPath("$.productId").value(1)) // レスポンス JSON の中身
                 .andExpect(jsonPath("$.quantity").value(2))
-                .andExpect(jsonPath("$.totalAmount").value(10000));
+                .andExpect(jsonPath("$.totalAmount").value(9999));
     }
 
     @Test

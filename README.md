@@ -140,6 +140,12 @@ RFC 9457 という標準の形式に合わせることで、エラーの形を�
 - `(user_id, created_at)` の複合インデックスを張ると、14ページ・約0.7ms になった。プランナは Bitmap Index Scan を選んで Sort が残った。Bitmap を止めると Index Scan Backward で Sort がなくなり、約0.2ms になった。昇順のインデックスでも、後ろから読めば DESC に使える
 - 同じインデックスがあっても、200行(2ページ)の表では Seq Scan が選ばれた。プランナは統計情報からコストを見積もって安い計画を選ぶので、インデックスは必ず使われるわけではない
 
+### CI(GitHub Actions)
+
+- main への push と、main 向けの PR のたびに、`ubuntu-latest` で `./mvnw -B test` を回す。PR ではマージ後の状態(main + ブランチ)を、マージ後は main そのものを確かめる。ランナーには Docker が入っているので、テストは手元と同じく Testcontainers の PostgreSQL で動く(11件、約30秒)
+- テストを1か所わざと壊した PR では、そのテストだけが失敗(`Tests run: 11, Failures: 1`)し、CI が赤くなった。ただし必須チェックにしていないため、赤でもマージボタンは押せた。CI は結果を見せるだけで、マージを止めるにはブランチ保護での設定が必要
+- Docker イメージのビルドは CI で回していない。Dockerfile の誤りやイメージが起動しないことは見逃すが、今はイメージからデプロイしておらず、Dockerfile を変えたときは手元の `docker compose up` で確かめているため
+
 ## やらなかったこと
 
 - **認証**:範囲外としたため、userId は Service の定数で固定しています
